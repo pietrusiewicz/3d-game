@@ -6,7 +6,7 @@
 
     1) MENUS   – show/hide the menu screens when buttons are clicked.
     2) WORLD   – draw a 3D view of the maze using "raycasting" (see Part 9).
-    3) PLAY    – first-person movement, mouse look, jumping, ghosts chasing you.
+    3) PLAY    – first-person movement, mouse look, ghosts chasing you.
 
   HOW CAN PLAIN JAVASCRIPT DRAW 3D?
   We use a trick called RAYCASTING — the same trick the very first 3D games
@@ -106,7 +106,7 @@ clubSelect.addEventListener("change", () => {
      E  = exit door       (walk into it after all coins are collected)
      C  = coin            (collect all of them to open the door)
      G  = ghost           (a spooky enemy that hunts you — don't get caught!)
-     P  = hurdle          (a low orange block — JUMP over it!)
+     P  = low hurdle      (a visual training obstacle)
      B  = barrier         (a red block that slides back and forth)
      (space) = open floor (safe to walk on)
 
@@ -352,6 +352,7 @@ const SOUND_FILES = {
   collect: "sounds/ball-collect.wav",
   tackle: "sounds/defender-tackle.wav",
   levelClear: "sounds/level-clear-fanfare.wav",
+  finalWhistle: "sounds/final-whistle.wav",
 };
 const audioCache = {};
 
@@ -470,6 +471,13 @@ function playTackleSound() {
   playTone(180, 0.18, 0, "sawtooth", 0.16);
 }
 
+function playFinalWhistleSound() {
+  if (playFileSound("finalWhistle", 0.75)) return;
+  playTone(1550, 0.22, 0, "sine", 0.16);
+  playTone(1550, 0.22, 0.42, "sine", 0.16);
+  playTone(1550, 0.28, 0.84, "sine", 0.16);
+}
+
 function stopSounds() {
   // Short synthesized effects stop themselves.
 }
@@ -499,9 +507,6 @@ const player = {
   z: 0, // position in the maze (in squares)
   angle: 0, // which way you face (radians) — the mouse turns this
   pitch: 0, // looking up/down — the mouse tilts this
-  jumpY: 0, // how high your feet are above the floor
-  vy: 0, // vertical speed (used while jumping)
-  onGround: true,
 };
 
 // Which movement keys are currently held down.
@@ -510,7 +515,6 @@ const keys = {
   back: false,
   left: false,
   right: false,
-  jump: false,
   sprint: false,
 };
 
@@ -520,9 +524,7 @@ const SPRINT_MULTIPLIER = 1.65; // hold Shift to run like a winger
 const PLAYER_RADIUS = 0.22; // how "wide" the player is, for wall bumping
 const CATCH_DISTANCE = 0.28; // smaller value makes tackles more forgiving
 const SAFE_START_FRAMES = 180; // about 3 seconds at 60 fps
-const GRAVITY = 0.003; // pulls the player down while jumping
-const JUMP_POWER = 0.05; // how hard a jump pushes up
-const HURDLE_HEIGHT = 0.35; // hurdles block you unless you jump this high
+const HURDLE_HEIGHT = 0.35; // visual height of low training obstacles
 const MOUSE_SENSITIVITY = 0.0025; // how much the view turns per pixel of mouse
 const FOV = 0.66; // field of view — how wide the camera sees
 
@@ -607,9 +609,6 @@ function respawnPlayer() {
   player.z = startCell.row + 0.5;
   player.angle = Math.PI / 2; // east — every level opens up to the right
   player.pitch = 0;
-  player.jumpY = 0;
-  player.vy = 0;
-  player.onGround = true;
 }
 
 // The exit door is open once every coin has been collected.
@@ -627,7 +626,7 @@ function doorIsOpen() {
    ===================================================================== */
 
 // Can a ghost walk on this square? Walls, hurdles, barriers and the door
-// block it (ghosts can't jump, and they may not guard the exit!).
+// block it, so defenders do not camp directly on the exit.
 function ghostCanWalk(col, row) {
   const ch = cellAt(col, row);
   return ch !== "#" && ch !== "P" && ch !== "B" && ch !== "E";
@@ -741,9 +740,9 @@ function onPlayerCaught() {
 
 function onKeyDown(e) {
   updateKey(e.code, true);
-  // Stop the arrow keys and space from scrolling the page.
+  // Stop movement keys from scrolling the page.
   if (
-    ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "ShiftLeft", "ShiftRight"].includes(
+    ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"].includes(
       e.code,
     )
   ) {
@@ -760,7 +759,6 @@ function updateKey(code, isDown) {
   else if (code === "ArrowDown" || code === "KeyS") keys.back = isDown;
   else if (code === "ArrowLeft" || code === "KeyA") keys.left = isDown;
   else if (code === "ArrowRight" || code === "KeyD") keys.right = isDown;
-  else if (code === "Space") keys.jump = isDown;
   else if (code === "ShiftLeft" || code === "ShiftRight") keys.sprint = isDown;
   if (animationId) updateHud();
 }
@@ -824,7 +822,6 @@ function isBlocked(x, z) {
       const ch = cellAt(cx, cz);
       if (ch === "#") return true; // solid wall
       if (ch === "E" && !doorIsOpen()) return true; // locked door
-      if (ch === "P" && player.jumpY < HURDLE_HEIGHT) return true; // hurdle: jump it!
     }
   }
   // Barriers slide around, so they get their own check (a box, not a map square).
@@ -839,7 +836,7 @@ function isBlocked(x, z) {
   return false;
 }
 
-// Handle walking (relative to where you're LOOKING), jumping, and gravity.
+// Handle walking relative to where you're looking.
 function movePlayer() {
   // --- 1. Which way is the player trying to go? ---
   // f = forward/back (-1, 0, or 1), s = strafe right/left.
@@ -870,25 +867,7 @@ function movePlayer() {
   if (!isBlocked(player.x + dx, player.z)) player.x += dx;
   if (!isBlocked(player.x, player.z + dz)) player.z += dz;
 
-  // --- 2. Jumping: press Space while on the ground. ---
-  if (keys.jump && player.onGround) {
-    player.vy = JUMP_POWER;
-    player.onGround = false;
-  }
-
-  // --- 3. Gravity: always pulls the player back down. ---
-  if (!player.onGround) {
-    player.vy -= GRAVITY;
-    player.jumpY += player.vy;
-    if (player.jumpY <= 0) {
-      // landed
-      player.jumpY = 0;
-      player.vy = 0;
-      player.onGround = true;
-    }
-  }
-
-  // --- 4. Check if we touched coins or reached the open door. ---
+  // --- 2. Check if we touched coins or reached the open door. ---
   checkCoins();
   checkExit();
 }
@@ -945,8 +924,8 @@ function render() {
   const club = CLUBS[currentLevel % CLUBS.length];
   // Where the ground meets the sky. Looking up/down moves this line.
   const horizon = H * (0.5 + player.pitch);
-  // Eye height: half a wall up, plus however high the player has jumped.
-  const eye = 0.5 + player.jumpY;
+  // Eye height: half a wall up, like a steady first-person camera.
+  const eye = 0.5;
 
   // --- Sky above the horizon, floor below it. ---
   ctx.fillStyle = skyGradient;
@@ -1267,12 +1246,12 @@ function loadLevel(index) {
 function nextLevel() {
   paused = true; // freeze while the message shows
   currentLevel++;
-  playLatvianLevelShout();
 
   if (currentLevel >= LEVELS.length) {
     // The player beat the final level. Congratulate and return to menu.
     document.exitPointerLock();
     stopSounds();
+    playFinalWhistleSound();
     showMessage("You won the Virsliga Maze 3D season!");
     setTimeout(() => {
       hideMessage();
@@ -1283,6 +1262,7 @@ function nextLevel() {
     return;
   }
 
+  playLatvianLevelShout();
   showMessage(`${CLUBS[currentLevel - 1].name} cleared! Next stadium.`);
   setTimeout(() => {
     hideMessage();

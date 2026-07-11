@@ -1,6 +1,6 @@
 # Virsliga Maze 3D
 
-A first-person 3D maze game built with plain HTML, CSS, and JavaScript. This project is a customized raycasting game with a TonyBet Virsliga theme, inspired by Latvia's top football league.
+A first-person 3D maze game built with plain HTML, CSS, and JavaScript. This project is a customized raycasting game with a Virsliga theme, inspired by Latvia's top football league.
 
 ## How to Run
 
@@ -11,7 +11,6 @@ Open `index.html` in a browser. No libraries, Node.js setup, or build step are r
 - Mouse: look around after clicking the game screen
 - W A S D or arrow keys: move
 - Shift: sprint
-- Space: jump over training hurdles
 - Esc: release the mouse cursor
 
 ## Difficulty
@@ -45,7 +44,7 @@ The project does not copy official crests or trademarks. Player sprites, balls, 
 - `index.html` - menus, instructions, HUD, and game screen
 - `style.css` - menu, HUD, and message styling
 - `script.js` - raycasting engine, levels, controls, defender AI, sounds, and sprites
-- `sounds/` - local WAV effects for kickoff, ball collection, tackles, and level completion
+- `sounds/` - local WAV effects for kickoff, ball collection, tackles, level completion, and the final whistle
 
 ## Tech Stack
 
