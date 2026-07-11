@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virsliga Maze 3D</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <section id="main-menu" class="screen active">
+    <div class="panel">
+      <p class="kicker">TonyBet Virsliga fan game</p>
+      <h1 class="title">Virsliga Maze 3D</h1>
+      <p class="subtitle">Step onto the pitch as your chosen Virsliga club. Collect match balls, avoid rival defenders, and win your route through Latvia's stadium mazes.</p>
+
+      <div class="difficulty-picker" aria-label="Difficulty">
+        <button id="difficulty-cycle" class="difficulty-btn active" data-action="cycle-difficulty" type="button">Difficulty: Easy</button>
+      </div>
+
+      <label class="club-picker" for="club-select">
+        <span>Your club</span>
+        <select id="club-select" class="club-select">
+          <option value="FK Liepaja" selected>FK Liepaja</option>
+          <option value="Riga FC">Riga FC</option>
+          <option value="RFS">RFS</option>
+          <option value="FK Auda">FK Auda</option>
+          <option value="BFC Daugavpils">BFC Daugavpils</option>
+          <option value="FS Jelgava">FS Jelgava</option>
+          <option value="FK Tukums 2000">FK Tukums 2000</option>
+          <option value="SK Super Nova">SK Super Nova</option>
+          <option value="FK Grobina">FK Grobina</option>
+          <option value="Ogre United">Ogre United</option>
+        </select>
+      </label>
+
+      <button class="btn btn-primary" data-action="start">Start Game</button>
+      <button class="btn" data-action="show-instructions">Instructions</button>
+    </div>
+  </section>
+
+  <section id="instructions-menu" class="screen">
+    <div class="panel">
+      <p class="kicker">Controls</p>
+      <h2 class="title">How to Play</h2>
+
+      <ul class="info-list">
+        <li>You play from the first-person view of the club selected in the main menu.</li>
+        <li>Move the mouse to look around the stadium maze.</li>
+        <li>Move with <b>W A S D</b> or the arrow keys.</li>
+        <li>Hold <b>Shift</b> to sprint.</li>
+        <li>Click <b>Difficulty</b> to cycle Easy, Medium, and Hard like in Minecraft.</li>
+        <li>Press <b>Space</b> to jump over training hurdles.</li>
+        <li>Collect every <b>ball</b> to unlock the gate to the next club.</li>
+        <li>Enter the <b>green gate</b> when the sector is open.</li>
+        <li>Avoid <b>rival defenders</b>. Contact ends the game.</li>
+      </ul>
+
+      <button class="btn" data-action="show-rules">Rules</button>
+      <button class="btn" data-action="back-to-main">Back</button>
+    </div>
+  </section>
+
+  <section id="rules-menu" class="screen">
+    <div class="panel">
+      <p class="kicker">Maze Season</p>
+      <h2 class="title">Rules</h2>
+
+      <ul class="info-list">
+        <li>Choose your club in the main menu. The default club is <b>FK Liepaja</b>.</li>
+        <li>Collect the full set of balls before running to the gate.</li>
+        <li>Defenders get faster on later levels.</li>
+        <li>The minimap in the bottom-right corner helps you find the exit.</li>
+        <li>Finish all 3 stadium mazes to win the season.</li>
+      </ul>
+
+      <button class="btn" data-action="back-to-main">Back to Menu</button>
+    </div>
+  </section>
+
+  <section id="game-screen" class="screen">
+    <canvas id="game-canvas"></canvas>
+    <div id="crosshair"></div>
+    <div id="lock-hint" class="hidden">Click the screen to control the camera</div>
+
+    <div id="hud">
+      <div class="hud-item">Level: <span id="hud-level">1</span></div>
+      <div class="hud-item">Player: <span id="hud-player-club">FK Liepaja</span></div>
+      <div class="hud-item">Club: <span id="hud-club">Riga FC</span></div>
+      <div class="hud-item">Balls: <span id="hud-coins">0</span> / <span id="hud-total">0</span></div>
+      <div class="hud-item">Gate: <span id="hud-gate">Locked</span></div>
+      <button id="hud-difficulty-button" class="hud-item hud-button" data-action="cycle-difficulty" type="button">Difficulty: <span id="hud-difficulty">Easy</span></button>
+      <div class="hud-item">Pace: <span id="hud-pace">Run</span></div>
+      <button id="hud-quit" class="btn btn-small">Quit</button>
+    </div>
+
+    <aside id="league-table" aria-label="League table">
+      <div class="table-title">Live Table</div>
+      <div id="table-row-0" class="table-row leader"><span id="table-rank-0">1</span><b id="table-club-0">Riga FC</b><em id="table-note-0">leader</em></div>
+      <div id="table-row-1" class="table-row"><span id="table-rank-1">2</span><b id="table-club-1">RFS</b><em id="table-note-1">chasing</em></div>
+      <div id="table-row-2" class="table-row player-club"><span id="table-rank-2">6</span><b id="table-club-2">FK Liepaja</b><em id="table-note-2">climbing</em></div>
+    </aside>
+
+    <div id="game-message" class="hidden">
+      <div class="message-box">
+        <p id="message-text">Level complete!</p>
+      </div>
+    </div>
+  </section>
+
+  <script src="script.js"></script>
+</body>
+</html>
