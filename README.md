@@ -4,7 +4,7 @@ A first-person 3D maze game built with plain HTML, CSS, and JavaScript. This pro
 
 ## How to Run
 
-Open `index.html` in a browser. No libraries, Node.js setup, or build step are required.
+Open `index.html` in a browser. No libraries or build step are required.
 
 ## Controls
 
